@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내 길 트램 공사 예보</title>
+<meta name="claude:search" content="대전 트램 공사 통제 구간 가운데 내가 자주 가는 길의 동네에 있는 것만 골라, 바뀌는 날을 미리 알려 주는 연습용 모바일 웹앱입니다. 지나는 동네를 버튼으로 고르면 그 동네의 공사 구간, 막힌 차로, 기간, 다가오는 변경이 쉬운 말로 나옵니다. 길은 3개까지 저장하고 시민 제보 시연 기능이 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1715);--ink:light-dark(#14201d,#e8efe9);--mut:light-dark(#5b6b66,#9fb0aa);--line:light-dark(#dfe7e3,#24312d);--card:light-dark(#fff,#131d1a);--soft:light-dark(#f4f8f6,#17221f);--g:#00463c;--lime:#e6f5c8;--red:#ff6f59;--redt:light-dark(#b3261e,#ff8a78);--blue:light-dark(#1f6fd1,#6aa8ff);--amber:light-dark(#9a6412,#e6b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight","Noto Sans KR",sans-serif;line-height:1.2;margin:0}
+.wrap{max-width:640px;margin:0 auto;padding:0 18px}
+button,input,select,textarea{font:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:var(--g);color:#fff;padding:22px 0 20px}
+.top h1{font-size:clamp(24px,6vw,32px);color:#fff}
+.top p{margin:6px 0 0;color:var(--lime)}
+.top small{display:block;margin-top:8px;font-size:13px;color:#cfe3d9}
+
+.today{background:var(--lime);color:#14201d;padding:18px 0 20px}
+.date{font-size:15px;font-weight:700;color:#3c5249}
+.msg1{font:700 clamp(21px,5.4vw,26px)/1.4 "Noto Sans KR",sans-serif;margin:6px 0 4px}
+.chg{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.chg li{background:#fff;border-radius:10px;padding:10px 12px;font-size:16px;border-left:5px solid var(--red)}
+.chg .tag{display:inline-block;font-size:13px;font-weight:700;color:#b3261e;margin-right:6px}
+.chg .rt{display:block;font-size:13px;color:#3c5249}
+.up{margin-top:14px}
+.up b{font-size:15px}
+.up ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.up li{display:flex;gap:10px;font-size:16px;background:rgba(255,255,255,.6);border-radius:8px;padding:8px 10px}
+.up li span{flex:none;font-weight:700;color:var(--g);min-width:5.2em}
+.demo{margin-top:12px;font-size:14px;color:#3c5249}
+.demo summary{cursor:pointer;min-height:32px}
+.dbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+
+.map{padding:20px 0 0}
+.map h2{font-size:21px;margin-bottom:4px}
+.map p{margin:0 0 6px;font-size:14px;color:var(--mut)}
+.map svg{display:block;width:100%;max-width:420px;margin:0 auto;height:auto}
+.map svg text{font-family:"Noto Sans KR",sans-serif;fill:var(--ink)}
+.map svg [data-z]{cursor:pointer}
+.zinfo{margin:6px 0 10px;border:2px solid var(--g);border-radius:12px;padding:12px 14px;background:var(--card)}
+.zinfo .zh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:17px}
+.zinfo ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.zinfo li{border-left:4px solid var(--amber);padding:4px 0 4px 10px;font-size:15px}
+.zinfo li.mine{border-left-color:var(--red)}
+.zinfo li.fin{border-left-color:var(--line);opacity:.6}
+.zinfo li b{display:block;font-size:16px}
+.zinfo .tagm{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--red);border-radius:99px;padding:0 8px;margin-left:6px;vertical-align:1px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);justify-content:center}
+.leg i{display:inline-block;width:22px;height:10px;border-radius:3px;vertical-align:middle;margin-right:4px}
+.sec{padding:24px 0 8px}
+.sec h2{font-size:21px;margin-bottom:10px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:16px}
+.tabs button[aria-selected=true]{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+.name{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:15px;color:var(--mut)}
+.name input{flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px;font-size:16px}
+.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px;font-size:14px}
+.q{font-weight:700;margin:18px 0 8px;font-size:17px}
+.q small{font-weight:400;color:var(--mut);font-size:14px;margin-left:4px}
+.exnote{margin:-2px 0 10px;padding:8px 12px;border-radius:8px;background:var(--soft);border:1px dashed var(--line);font-size:14px;color:var(--mut)}
+.cur{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(0,70,60,.2);font-size:15px;color:#3c5249}
+.cur .ttl{font-size:13px;font-weight:700;margin-bottom:6px}
+.ttabs{display:flex;flex-wrap:wrap;gap:6px}
+.ttabs button{min-height:42px;padding:0 14px;border-radius:99px;border:1px solid rgba(0,70,60,.35);background:#fff;color:#14201d;font-size:15px;cursor:pointer}
+.ttabs button[aria-selected=true]{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+.ttabs button.add{border-style:dashed;color:var(--g);font-weight:700}
+.trow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.trow .btn{min-height:40px;background:#fff}
+.cur b{color:#14201d;font-size:17px}
+.vbar{margin-top:10px}
+.edit{margin-top:12px;border:2px solid var(--g);border-radius:12px;padding:12px 14px;background:var(--soft)}
+.edit .eh{font-weight:700;font-size:18px;color:var(--g)}
+.edit .name{margin-top:8px}
+.lsum{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--lime);color:#14201d;font-size:15px;line-height:1.5}
+.lsum b{font-size:17px}
+.msum{display:block;width:100%;text-align:left;margin:8px 0 6px;padding:10px 12px;border:0;border-left:5px solid var(--red);border-radius:10px;background:var(--lime);color:#14201d;font-size:15px;line-height:1.5;cursor:pointer}
+.msum b{font-size:16px}.msum small{display:block;font-size:13px;color:#3c5249}
+.done{position:sticky;bottom:10px;margin-top:14px;display:flex;justify-content:flex-end}
+.done .btn{box-shadow:0 6px 18px rgba(0,0,0,.2);min-height:50px;font-size:17px;padding:0 22px}
+.flash{animation:fl 1.2s ease-out}@keyframes fl{0%{box-shadow:inset 0 0 0 4px var(--red)}100%{box-shadow:inset 0 0 0 0 transparent}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:16px}
+.chips button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+.chips button[aria-pressed=true]::before{content:"✓ "}
+.chips button .n{font-size:13px;opacity:.75;margin-left:3px}
+
+.btn{min-height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--g);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--g);border:1px solid var(--g)}
+
+.list{display:grid;gap:10px;margin-top:6px}
+.empty{color:var(--mut);font-size:16px;padding:6px 0}
+details.it{border:1px solid var(--line);border-left:5px solid var(--red);border-radius:10px;background:var(--card)}
+details.it.off{border-left-color:var(--line);opacity:.6}
+details.it summary{list-style:none;cursor:pointer;padding:12px 14px;display:block}
+details.it summary::-webkit-details-marker{display:none}
+.it .t{font-weight:700;font-size:17px;display:block}
+.it .s{font-size:15px;color:var(--mut);display:block;margin-top:2px}
+.it .more{font-size:13px;color:var(--mut)}
+.it[open] .more{display:none}
+.bdg{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;border:1px solid currentColor;margin:4px 6px 0 0}
+.bdg.r{color:var(--redt)}.bdg.a{color:var(--amber)}.bdg.b{color:var(--blue)}
+.body{padding:0 14px 14px;font-size:15px;border-top:1px solid var(--line)}
+.body p{margin:10px 0 0}
+.lanes{display:inline-flex;gap:3px;vertical-align:middle;margin-right:6px}
+.lanes i{width:13px;height:20px;border-radius:3px;background:light-dark(#9aa7a3,#4a5753)}
+.lanes i.x{background:repeating-linear-gradient(45deg,var(--red) 0 3px,transparent 3px 7px);border:1px solid var(--red)}
+.body .src{font-size:13px;color:var(--mut)}
+.cnt{font-size:17px}.cnt b{color:var(--redt)}
+.pos{font-size:13px;color:var(--mut)}
+.chbox{margin-top:10px;padding:10px 12px;border-radius:8px;background:light-dark(#fff3f0,#2a1915);border-left:4px solid var(--red);font-size:15px}
+.body .src a{color:var(--blue)}
+.rep{margin-top:8px;padding:8px 10px;border-radius:8px;background:light-dark(#fff3f0,#2a1915);font-size:14px}
+.rep b{color:var(--redt)}
+
+.form{margin-top:22px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.form summary{cursor:pointer;padding:14px;font-weight:700;min-height:44px}
+.form .in{padding:0 14px 14px;display:grid;gap:10px}
+.form label{font-size:14px;font-weight:500}
+.form select,.form input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
+.msg{font-size:14px;min-height:1.4em}
+
+.foot{padding:24px 0 34px;font-size:14px;color:var(--mut)}
+.foot ul{margin:6px 0 0;padding-left:18px}
+.foot a{color:var(--blue)}
+.foot h3{font-size:15px;color:var(--ink);margin:16px 0 0}
+.foot h3:first-child{margin-top:0}
+.foot .team{margin:18px 0 0;font-size:13px}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+<h1>내 길 트램 공사 예보</h1>
+<p>지나는 동네를 눌러 두면 바뀌는 날을 알려 드려요.</p>
+<small>공사 정보 기준일 2026-12-21 · 다음 업데이트 2026-12-28(월) · 연습용</small>
+</div></header>
+
+<section class="today"><div class="wrap">
+<div class="cur"><div class="ttl">내 길</div><div class="ttabs" id="topTabs" role="tablist" aria-label="저장한 길"></div><div class="trow"><span id="curRt"></span><button class="btn ghost" type="button" id="goEdit">이 길 고치기</button></div></div>
+<div class="date" id="dTxt"></div>
+<div class="msg1" id="tMsg" aria-live="polite"></div>
+<ul class="chg" id="tList"></ul>
+<div class="up"><b>다가오는 변경 · 이날 아침에 열어 보세요</b><ul id="upList"></ul></div>
+<details class="demo"><summary>시연용: 날짜 바꿔 보기</summary><div class="dbar"><button class="btn ghost" id="dPrev">◀ 전날</button><button class="btn ghost" id="dNext">다음날 ▶</button><button class="btn ghost" id="dToday">오늘로</button></div><div class="dbar" id="jump"></div></details>
+</div></section>
+
+<section class="map"><div class="wrap">
+<h2>2호선 공사 한눈에</h2>
+<p>공구별 통제 구간을 순환선 약도로 그렸어요. 위치는 대략이에요. <b>구간을 누르면 그 공구의 공사가 나와요.</b></p>
+<button type="button" class="msum" id="mapSum"></button>
+<svg id="mapSvg" viewBox="0 0 400 310" role="img" aria-label="대전 트램 2호선 공구별 공사 약도"></svg>
+<div id="zInfo" class="zinfo" hidden aria-live="polite"></div>
+<div class="leg"><span><i style="background:var(--red)"></i>내 길에 있는 공사</span><span><i style="background:var(--amber)"></i>다른 공사</span><span><i style="background:var(--line)"></i>지금 통제 없음</span></div>
+</div></section>
+
+<section class="sec"><div class="wrap">
+<h2>이 길의 공사</h2>
+<div class="tabs" id="rTabs" hidden></div>
+<div id="viewBar" class="vbar"><button class="btn ghost" type="button" id="editBtn">이 길 고치기</button></div>
+<div id="edit" class="edit" hidden>
+<div class="eh">길 정하기</div>
+<div class="name"><label for="rName">이름</label><input id="rName" maxlength="12"><button class="lnk" id="rDel" type="button">지우기</button></div>
+<div class="q">어느 동네를 지나세요?<small>여러 개 눌러도 돼요</small></div>
+<div class="chips" id="chips"></div>
+<div class="lsum" id="liveSum" aria-live="polite"></div>
+<div class="done"><button class="btn" type="button" id="doneBtn">완료 · 결과 보기</button></div>
+</div>
+<div class="q" id="lHead"></div>
+<div class="list" id="list"></div>
+
+<details class="form" id="fBox"><summary>현장이 공지와 다르면 제보하기</summary>
+<form class="in" id="f">
+<label>구간<select id="fSeg"></select></label>
+<label>무엇이 달라요?<select id="fType"><option>차선이 바뀜</option><option>길이 휘어져 헷갈림</option><option>통제가 풀림</option><option>새로 막힘</option></select></label>
+<label>어느 방향, 몇 차로가 막혔나요? (선택)<input id="fLane" maxlength="30" placeholder="예: 둔산 방향 1·2차로"></label>
+<label>한 줄 설명 (선택)<input id="fText" maxlength="60" placeholder="예: 1차로가 오른쪽으로 밀려 있음"></label>
+<small style="color:var(--redt);font-weight:700">운전 중에는 입력하지 마세요. 도착한 뒤에 남겨 주세요.</small>
+<div><button class="btn" type="submit">제보 남기기</button></div>
+<div class="msg" id="msg" aria-live="polite"></div>
+<small style="color:var(--mut)">시연용이라 이 화면에만 보이고 "미확인"으로 표시됩니다.</small>
+</form></details>
+
+<details class="form" id="aiBox"><summary>운영자용: 공지 글을 AI가 카드로 정리</summary>
+<div class="in">
+<small style="color:var(--mut)">대전트램 누리집의 통제 공지를 붙여 넣으면 AI가 이 앱의 카드 형식으로 초안을 만들어요. 사람이 원본과 대조한 뒤 반영해요. Claude에 로그인한 상태에서만 동작해요.</small>
+<label>공지 글<textarea id="aiIn" maxlength="3000" rows="6" style="display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"></textarea></label>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="aiGo">AI로 카드 만들기</button><button class="btn ghost" type="button" id="aiEx">예시 공지 넣기</button></div>
+<div class="msg" id="aiMsg" aria-live="polite"></div>
+<div id="aiOut"></div>
+</div></details>
+</div></section>
+
+<footer class="foot"><div class="wrap">
+<h3>공공데이터 · 자료 출처</h3>
+<ul>
+<li><a href="https://www.daejeon.go.kr/djTram/index.do">대전트램 누리집</a> 공구별 공사정보 (대전광역시 트램건설과, 원본). 중리네거리는 원본과 대조했습니다.</li>
+<li><a href="https://data.cham.or.kr/">트램 공개자료실</a> (대전참여자치시민연대, 대전시 자료 정리, 2026-12-21 확인)</li>
+<li>대전광역시 보도자료 (2026-03 농수산시장 방면, 2026-10 대덕대교)</li>
+<li>대전 트램 공사 오픈 API는 없어서, 공공데이터포털 제공신청과 국민신문고로 공식 데이터를 요청했습니다(결과 기다리는 중).</li>
+</ul>
+<h3>AI 도구</h3>
+<ul>
+<li><b>Claude (Anthropic)</b>: 앱 기획·제작, 공지 글을 쉬운 카드로 정리(운영자용 메뉴), 매주 월요일 자료실을 읽고 앱을 고치는 예약 작업, 시연 영상 제작을 도왔습니다.</li>
+<li>AI가 고친 내용은 애매한 곳을 사람이 원본과 대조해 확인합니다.</li>
+</ul>
+<h3>오픈소스 · 글꼴</h3>
+<ul>
+<li>앱: HTML·CSS·JavaScript로만 만들었고 외부 라이브러리를 쓰지 않았습니다.</li>
+<li>글꼴: <a href="https://fonts.google.com/noto/specimen/Noto+Sans+KR">Noto Sans KR</a>, <a href="https://fonts.google.com/specimen/Inter+Tight">Inter Tight</a> (Google Fonts, SIL Open Font License 1.1)</li>
+<li>시연 영상: <a href="https://playwright.dev/">Playwright</a>(Apache License 2.0)로 화면을 찍고 <a href="https://ffmpeg.org/">FFmpeg</a>(LGPL/GPL)으로 만들었습니다.</li>
+</ul>
+<h3>한계</h3>
+<ul>
+<li>2026-12-21 기준 1~14공구에서 통제 중인 도로입니다(8공구는 해당 없음). 실시간 정보가 아니며, 동네 구분과 약도 위치는 대략값입니다.</li>
+<li>막힌 차로의 위치(몇 번째 차로)는 공지에 없어 표시하지 않습니다. 운전할 때는 현장 표지판을 따르세요.</li>
+<li>시민 제보는 시연용이라 이 화면에만 보입니다. 실제 서비스라면 바뀌는 날 아침에 카카오톡이나 문자로 알려 드립니다.</li>
+</ul>
+<p class="team">대전 × AI 120분 해커톤 (2026-12-21) 출품작 · 연습용</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const today=new Date();today.setHours(0,0,0,0);
+const D=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const WD=['일','월','화','수','목','금','토'];
+const md=s=>{const x=D(s);return `${x.getMonth()+1}/${x.getDate()}(${WD[x.getDay()]})`};
+let cur=new Date(today);
+const dd=d=>Math.round((d-cur)/864e5);
+
+const A={
+ jungri:{n:'대덕구 중리동',y:36.360,x:127.420},
+ songchon:{n:'대덕구 송촌동·읍내동',y:36.365,x:127.433},
+ ojeong:{n:'대덕구 오정동',y:36.360,x:127.405},
+ daedong:{n:'동구 대동·대전역',y:36.330,x:127.440},
+ gayang:{n:'동구 가양동',y:36.345,x:127.445},
+ dunsan:{n:'서구 둔산동',y:36.350,x:127.385},
+ mannyeon:{n:'서구 만년동 (한밭수목원)',y:36.366,x:127.380},
+ kaist:{n:'유성구 카이스트·구성동',y:36.372,x:127.362},
+ gung:{n:'유성구 궁동 (충남대)',y:36.365,x:127.345},
+ bongmyeong:{n:'유성구 봉명동·도안',y:36.355,x:127.340},
+ jinjam:{n:'유성구 진잠·구봉',y:36.300,x:127.318},
+ gasuwon:{n:'서구 가수원동',y:36.303,x:127.352},
+ doma:{n:'서구 도마동·정림동',y:36.312,x:127.375},
+ munhwa:{n:'중구 문화동·테미',y:36.315,x:127.415}
+};
+const SN={jungri:'중리',songchon:'송촌·읍내',ojeong:'오정·농수산',daedong:'대동·대전역',gayang:'가양',dunsan:'둔산',mannyeon:'만년·수목원',kaist:'카이스트',gung:'궁동·충남대',bongmyeong:'봉명·도안',jinjam:'진잠·구봉',gasuwon:'가수원',doma:'도마·정림',munhwa:'문화동·테미'};
+const ORDER=['jungri','songchon','ojeong','daedong','gayang','dunsan','mannyeon','kaist','gung','bongmyeong','jinjam','gasuwon','doma','munhwa'];
+
+const S=[
+ {id:'a',a:'jungri',t:'중리네거리 (한밭대로 1192~1200 앞)',p:'왕복 11차로 중 4차로가 막혀 있습니다.',s:'2026-09-01',e:'2027-03-31',ch:{d:'2026-12-28',txt:'오늘부터 막힌 차로가 4개에서 5개로 늘어납니다'},src:'대전트램 누리집 원본 대조 12-21 (트램건설과 042-270-0484)',z:'2공구'},
+ {id:'b',a:'jungri',t:'중리네거리 (계족로 536~550 앞)',p:'왕복 7차로 중 3차로가 막혀 있습니다.',s:'2026-09-01',e:'2027-03-31',src:'대전트램 누리집 원본 대조 12-21 (트램건설과 042-270-0484)',z:'2공구'},
+ {id:'c',a:'jungri',t:'증산도 교육문화회관 ~ 중리지구대',p:'왕복 10차로 중 3~4차로가 막혀 있습니다. 중리 방향 3차로, 둔산 방향 4차로.',s:'2026-09-30',e:'2027-04-30',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'3공구'},
+ {id:'d',a:'ojeong',t:'농수산오거리 ~ 동대전농협 대덕지점',p:'왕복 7차로 중 1차로가 막혀 있습니다.',s:'2026-06-01',e:'2026-12-31',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'3공구'},
+ {id:'p',a:'songchon',t:'동부여성가족원 ~ 영진로얄아파트',p:'중리네거리 방향 3차로 중 1차로가 막혀 있습니다.',s:'2025-09-01',e:'2026-12-31',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'1공구'},
+ {id:'y',a:'songchon',t:'영진로얄아파트 ~ 읍내삼거리',p:'통제 방법이 공지에 없어요. 원본에서 확인이 필요해요.',s:'',e:'2026-12-31',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'1공구',chk:1},
+ {id:'z',a:'songchon',t:'읍내삼거리 ~ 성우보육원',p:'통제 방법이 공지에 없어요. 원본에서 확인이 필요해요.',s:'',e:'2027-03-07',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'1공구',chk:1},
+ {id:'e',a:'dunsan',t:'정부청사역네거리 ~ 샘머리네거리',p:'편도 3차로 중 1차로가 막혀 있습니다. 기간이 2027-03-31로 연장됐습니다.',s:'2026-08-19',e:'2027-03-31',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'4공구'},
+ {id:'f',a:'mannyeon',t:'선사유적네거리 ~ 대덕대교네거리',p:'왕복 8차로 중 3~4차로가 막혀 있습니다.',s:'2026-06-08',e:'2027-10-31',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'5공구'},
+ {id:'g',a:'mannyeon',t:'대덕대교 (대덕대교네거리 ~ 과학공원네거리)',p:'연구단지 방향은 3차로, 둔산 방향은 2차로만 다닙니다.',s:'2026-10-19',e:'2029-05-12',src:'대전시 발표 2026-10',z:'교량 개축'},
+ {id:'h',a:'kaist',t:'카이스트교 삼거리 ~ 카이스트 정문',p:'편도 3차로 중 1차로가 막혀 있습니다.',s:'2026-09-15',e:'2026-12-18',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'6공구'},
+ {id:'i',a:'kaist',t:'금강유역환경청 ~ 구성삼거리',p:'편도 3차로 중 1차로가 막혀 있습니다.',s:'2026-11-17',e:'2027-02-26',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'6공구'},
+ {id:'j',a:'gung',t:'온천교 일원 (궁동 ~ 봉명동)',p:'왕복 10차로 중 4차로가 막혀 있습니다.',s:'2026-11-16',e:'2028-06-30',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'7공구'},
+ {id:'aa',a:'bongmyeong',t:'도안5단지네거리 ~ 상대지하차도',p:'가운데 2차로를 막아 12차로가 10차로로 줄었어요.',s:'2025-09-29',e:'2027-08-26',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'7공구'},
+ {id:'k',a:'bongmyeong',t:'유성네거리 ~ 도안5단지네거리',p:'버스정류장이 닫히거나 옮겨졌습니다.',s:'2025-04-25',e:'2027-08-31',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'7공구'},
+ {id:'l',a:'daedong',t:'대전역 지하차도 (죽전네거리 → 대전역 방향)',p:'3차로 중 2차로가 막혀 있습니다.',s:'2026-05-13',e:'2026-12-31',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'13공구'},
+ {id:'m',a:'daedong',t:'죽전네거리 ~ 신안네거리',p:'왕복 4차로 중 2차로가 막혀 있습니다.',s:'2026-02-09',e:'2028-06-16',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'13공구'},
+ {id:'n',a:'daedong',t:'대동오거리 ~ 우송고네거리',p:'왕복 4차로 중 2차로가 막혀 있습니다.',s:'2026-08-18',e:'2027-08-17',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'13공구'},
+ {id:'o',a:'daedong',t:'대동교 일원',p:'다리 공사로 양방향 2개 차로만 다녀요. 전체 차로 수는 공지에 없어요.',s:'2026-10-15',e:'2028-06-16',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'13공구'},
+ {id:'q',a:'gayang',t:'우송삼거리 ~ 가양네거리',p:'왕복 4차로 중 1차로가 막혀 있습니다.',s:'2026-04-15',e:'2026-12-31',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'14공구'},
+ {id:'r',a:'jinjam',t:'구봉중삼거리 ~ 진잠네거리',p:'왕복 8~9차로 중 2차로가 막혀 있습니다.',s:'2026-07-07',e:'2026-12-31',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'9공구'},
+ {id:'s',a:'gasuwon',t:'느리울네거리 ~ 가수원네거리 (상수도관 옮기기)',p:'왕복 9~10차로 중 2차로가 부분적으로 막혀 있습니다.',s:'2026-11-24',e:'2027-02-28',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'9공구'},
+ {id:'t',a:'doma',t:'정림삼거리 ~ 도마삼거리',p:'양방향 4개 차로를 부분적으로 막고 공사합니다.',s:'2025-09-02',e:'2027-11-02',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'10공구'},
+ {id:'u',a:'doma',t:'서부교육지원청 ~ 유등교',p:'왕복 8차로 중 2차로가 막혀 있습니다.',s:'2026-07-27',e:'2026-12-31',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'11공구'},
+ {id:'v',a:'doma',t:'도마큰시장 입구 ~ 버드내육교 (유등교 새로 짓기)',p:'왕복 6차로 중 2차로가 막혀 있습니다.',s:'2026-11-23',e:'2027-12-31',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'11공구'},
+ {id:'w',a:'munhwa',t:'삼성서비스센터 ~ 홈플러스 문화점 ~ 기독교연합봉사회관',p:'왕복 6~8차로 중 2~4차로가 하루 종일 막혀 있습니다. 구간마다 다릅니다.',s:'2025-12-29',e:'2028-08-31',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'12공구'},
+ {id:'x',a:'munhwa',t:'테미고개',p:'3개 차로를 부분적으로 막고 공사합니다.',s:'2026-01-12',e:'2028-08-31',src:'시민연대 자료실(대전시 자료) 12-21 확인',z:'12공구'}
+];
+
+const LN={
+ a:{t:11,c:4,txt:'왕복 11차로 중 4차로 막힘 → 12/28부터 5차로 막힘'},
+ b:{t:7,c:3,txt:'왕복 7차로 중 3차로 막힘 → 4차로로 다님'},
+ c:{t:10,c:4,txt:'왕복 10차로 중 3~4차로 막힘 (중리 방향 3, 둔산 방향 4)'},
+ d:{t:7,c:1,txt:'왕복 7차로 중 1차로 막힘 → 6차로로 다님'},
+ p:{t:3,c:1,txt:'중리네거리 방향 3차로 중 1차로 막힘'},
+ e:{t:3,c:1,txt:'편도 3차로 중 1차로 막힘 → 2차로로 다님'},
+ f:{t:8,c:4,txt:'왕복 8차로 중 3~4차로 막힘 → 4~5차로로 다님'},
+ g:{t:10,c:5,txt:'양방향 10차로 중 5차로 막힘 → 연구단지 방향 3차로, 둔산 방향 2차로'},
+ h:{t:3,c:1,txt:'편도 3차로 중 1차로 막힘 → 2차로로 다님'},
+ i:{t:3,c:1,txt:'편도 3차로 중 1차로 막힘 → 2차로로 다님'},
+ j:{t:10,c:4,txt:'왕복 10차로 중 4차로 막힘 → 6차로로 다님'},
+ l:{t:3,c:2,txt:'대전역 방향 3차로 중 2차로 막힘 → 1차로로 다님'},
+ m:{t:4,c:2,txt:'왕복 4차로 중 2차로 막힘 → 2차로로 다님'},
+ n:{t:4,c:2,txt:'왕복 4차로 중 2차로 막힘 → 2차로로 다님'},
+ q:{t:4,c:1,txt:'왕복 4차로 중 1차로 막힘 → 3차로로 다님'},
+ r:{t:9,c:2,txt:'왕복 8~9차로 중 2차로 막힘'},
+ s:{t:10,c:2,txt:'왕복 9~10차로 중 2차로 부분 막힘'},
+ u:{t:8,c:2,txt:'왕복 8차로 중 2차로 막힘 → 6차로로 다님'},
+ v:{t:6,c:2,txt:'왕복 6차로 중 2차로 막힘 → 4차로로 다님'},
+ aa:{t:12,c:2,txt:'왕복 12차로 중 가운데 2차로 막힘 → 10차로로 다님'},
+ w:{t:8,c:4,txt:'왕복 6~8차로 중 2~4차로 막힘 (구간마다 다름)'}
+};
+
+const EV=[{id:'d',d:'2026-12-15',t:'중앙 차단벽 때문에 차선이 오른쪽으로 휘고, 한 차로가 더 줄어드는 곳이 있습니다',src:'운전자 현장 사진 확인'}];
+const reps=[];
+let routes=[{nm:'자주 가는 길 1',areas:['jungri','mannyeon','gung'],skip:[]}],active=0;
+
+const segs=r=>S.filter(s=>r.areas.includes(s.a)&&!r.skip.includes(s.id));
+function changes(r){
+ const sel=segs(r),td=iso(cur),y=new Date(cur);y.setDate(y.getDate()-1);const yd=iso(y);const out=[];
+ sel.forEach(s=>{
+  if(s.ch&&s.ch.d===td)out.push(['차로 변경',`${s.t}: ${s.ch.txt.replace('오늘부터 ','')}`]);
+  if(s.s===td)out.push(['새 통제',`${s.t}: 오늘부터 통제가 시작돼요`]);
+  if(s.e===yd)out.push(['통제 끝',`${s.t}: 어제로 통제가 끝났어요`]);
+ });
+ EV.filter(e=>e.d===td&&sel.some(s=>s.id==e.id)).forEach(e=>{const s=S.find(x=>x.id==e.id);out.push(['차선 변경',`${s.t}: ${e.t}`])});
+ reps.filter(x=>x.d===td&&sel.some(s=>s.id==x.id)).forEach(x=>{const s=S.find(z=>z.id==x.id);out.push(['제보·미확인',`${s.t}: ${x.type}${x.lane?' ('+x.lane+')':''}${x.text?' – '+x.text:''}`])});
+ return out;
+}
+function upcoming(){
+ const ids=new Set();[routes[active]].forEach(r=>segs(r).forEach(s=>ids.add(s.id)));
+ const ev=[];
+ S.filter(s=>ids.has(s.id)).forEach(s=>{
+  if(s.ch)ev.push({d:s.ch.d,t:`${s.t}: ${s.ch.txt.replace('오늘부터 ','')}`});
+  if(s.s&&D(s.s)>cur)ev.push({d:s.s,t:`${s.t}: 통제 시작`});
+  if(s.e){const n=D(s.e);n.setDate(n.getDate()+1);ev.push({d:iso(n),t:`${s.t}: 통제 끝`})}
+ });
+ const lim=new Date(cur);lim.setDate(lim.getDate()+45);
+ return ev.filter(e=>D(e.d)>cur&&D(e.d)<=lim).sort((a,b)=>a.d<b.d?-1:1).slice(0,4);
+}
+function drawToday(){
+ $('dTxt').textContent=`${cur.getMonth()+1}월 ${cur.getDate()}일 ${WD[cur.getDay()]}요일${+cur===+today?'':' · 시연 중'}`;
+ const mp=new Map();
+ [routes[active]].forEach(r=>changes(r).forEach(([k,t])=>{const key=k+'|'+t;if(!mp.has(key))mp.set(key,{k,t,rs:[]});mp.get(key).rs.push(r.nm)}));
+ const items=[...mp.values()];
+ $('tMsg').textContent=items.length?`오늘 바뀐 곳이 ${items.length}곳 있어요.`:(routes[active].areas.length?'오늘은 어제와 같아요.':'"이 길 고치기"를 눌러 지나는 동네를 골라 주세요.');
+ $('tList').innerHTML=items.map(x=>`<li><span class="tag">${x.k}</span>${esc(x.t)}</li>`).join('');
+ const up=upcoming();
+ if(+cur===+today)$('jump').innerHTML=[...new Set(up.map(e=>e.d))].slice(0,3).map(d=>`<button class="btn" data-j="${d}">${md(d)}로 가기</button>`).join('');
+ $('upList').innerHTML=up.length?up.map(e=>`<li><span>${md(e.d)}</span>${esc(e.t)}</li>`).join(''):'<li>45일 안에 예정된 변경이 없어요.</li>';
+}
+function lanes(s){
+ const l=LN[s.id];
+ if(s.id=='k')return '<p>차로 대신 버스정류장이 바뀌었어요.</p>';
+ const pos='<p class="pos">막힌 차로의 위치(몇 번째 차로)는 공지에 없어요. 현장 표지판을 따르세요.</p>';
+ if(l)return `<p class="cnt"><b>막힌 차로 ${l.c}개</b> / 전체 ${l.t}개</p><p>${l.txt}</p>${pos}`;
+ return `<p>막힌 차로 수는 공지에 없어요.</p>${pos}`;
+}
+function changeBox(s){
+ if(!s.ch)return '';const n=dd(D(s.ch.d));if(n<0)return '';
+ return `<div class="chbox"><b>${n?n+'일 뒤, ':'오늘, '}${md(s.ch.d)}부터 바뀝니다</b><br>${s.ch.txt.replace('오늘부터 ','')}${s.e?` · 공사 끝 ${s.e}`:''}</div>`;
+}
+const zl=s=>{const n=parseInt(s.z);return n?` · <a href="https://www.daejeon.go.kr/djTram/getConstInfo.do?zone=${n}&menuSeq=7699" target="_blank" rel="noopener">대전트램 원본 보기</a>`:''};
+function badges(s){
+ let b=s.chk?'<span class="bdg a">확인 필요</span>':'';
+ if(s.ch&&dd(D(s.ch.d))>=0)b+=`<span class="bdg r">${md(s.ch.d)} 차로 변경</span>`;
+ if(s.e){const left=dd(D(s.e));if(left>=0&&left<=21)b+=`<span class="bdg a">${left?left+'일 뒤':'오늘'} 끝남</span>`}
+ if(s.s){const ago=-dd(D(s.s));if(ago>=0&&ago<=30)b+=`<span class="bdg b">최근 시작</span>`}
+ return b;
+}
+const ended=s=>s.e&&D(s.e)<cur;
+function drawList(){
+ const r=routes[active],act=S.filter(s=>r.areas.includes(s.a)),all=[...act.filter(s=>!ended(s)),...act.filter(ended)],on=all.filter(s=>!r.skip.includes(s.id)&&!ended(s)),nEnd=act.filter(ended).length;
+ $('lHead').textContent=r.areas.length?`이 길의 공사 ${on.length}곳${nEnd?` · 끝난 곳 ${nEnd}곳`:''}`:'';
+ $('list').innerHTML=r.areas.length?all.map(s=>{
+  const fin=ended(s),off=r.skip.includes(s.id)||fin;
+  const rp=reps.filter(z=>z.id==s.id).map(z=>`<div class="rep"><b>제보·미확인 ${md(z.d)}</b> ${esc(z.type)}${z.lane?' ('+esc(z.lane)+')':''}${z.text?' — '+esc(z.text):''}</div>`).join('');
+  return `<details class="it${off?' off':''}"><summary><span class="t">${s.t}</span><span class="s">${fin?`통제가 끝났어요 (${md(s.e)})`:off?'안 지나는 곳으로 뺐어요':s.p}</span>${fin?`<span class="bdg" style="color:var(--mut)">통제 끝 ${md(s.e)}</span>`:off?'':badges(s)}<span class="more"> · 눌러서 자세히</span></summary><div class="body">${changeBox(s)}${lanes(s)}<p>기간 ${s.s||'시작일 공지 없음'} ~ ${s.e}</p><p class="src">${SN[s.a]} · ${s.z} · ${s.src}${zl(s)}</p>${rp}<p><button class="lnk" type="button" data-skip="${s.id}">${off?'다시 넣기':'이 길에서 안 지나요 (빼기)'}</button></p></div></details>`;
+ }).join(''):'<div class="empty">동네를 누르면 그 동네의 공사가 여기에 나와요.</div>';
+ $('fSeg').innerHTML=on.length?on.map(s=>`<option value="${s.id}">${s.t}</option>`).join(''):'<option value="">먼저 동네를 눌러 주세요</option>';
+}
+function drawChips(){
+ const r=routes[active];
+ $('chips').innerHTML=ORDER.map(k=>{const n=S.filter(s=>s.a==k).length;return `<button type="button" data-a="${k}" aria-pressed="${r.areas.includes(k)}" title="${A[k].n}">${SN[k]}<span class="n">${n}</span></button>`}).join('');
+}
+function drawTabs(){
+ $('rTabs').innerHTML=routes.map((r,i)=>`<button role="tab" data-i="${i}" aria-selected="${i===active}">${esc(r.nm)}</button>`).join('')+(routes.length<5?'<button data-i="new" aria-label="길 추가">+ 길 추가</button>':'');
+ $('rName').value=routes[active].nm;$('rDel').hidden=routes.length<2;
+}
+
+const ZL={3:2.6,4:1.9,5:2.0,6:3.3,7:2.6,8:4.3,9:2.4,10:2.1,11:1.0,12:4.7,13:4.1,14:2.2};
+const ZN={3:'중리·오정',4:'둔산',5:'만년·엑스포',6:'KAIST·유성',7:'도안',8:'관저',9:'진잠·가수원',10:'정림',11:'도마',12:'문화·테미',13:'대전역',14:'가양'};
+const zOf=s=>parseInt(s.z)||5;
+let selZ=null;
+const ZB={1:'송촌·읍내 지선',2:'중리 지선'};
+function drawMap(){
+ const mine=new Set(segs(routes[active]).map(s=>s.id));
+ const st=z=>{const ss=S.filter(s=>zOf(s)==z&&!ended(s));return ss.some(s=>mine.has(s.id))?['var(--red)',15,ss.length]:ss.length?['var(--amber)',10,ss.length]:['var(--line)',7,0]};
+ const cx=200,cy=182,rx=120,ry=88,tot=Object.values(ZL).reduce((a,b)=>a+b,0),t0=-38*Math.PI/180;
+ const P=(t,d=0)=>[cx+(rx+d)*Math.cos(t),cy+(ry+d)*Math.sin(t)];
+ const f=v=>v.toFixed(1);
+ let cum=0,h='';
+ for(let z=3;z<=14;z++){
+  const a=t0-2*Math.PI*cum/tot;cum+=ZL[z];const b=t0-2*Math.PI*cum/tot,m=(a+b)/2;
+  const [c,w,n]=st(z),p0=P(a),p1=P(b),q=P(m,-21),s3=P(t0),o=z==3?[s3[0]+14,s3[1]-14]:P(m,z==4?40:18);
+  const an=z==3?'start':(z==4?'middle':(Math.cos(m)>0.3?'start':Math.cos(m)<-0.3?'end':'middle'));
+  const dP=`M${f(p0[0])} ${f(p0[1])} A${rx} ${ry} 0 0 0 ${f(p1[0])} ${f(p1[1])}`;
+  if(selZ==z)h+=`<path d="${dP}" fill="none" stroke="var(--ink)" stroke-width="${w+8}" opacity=".25"/>`;
+  h+=`<path d="${dP}" fill="none" stroke="${c}" stroke-width="${selZ==z?w+3:w}"/>`;
+  h+=`<path d="${dP}" fill="none" stroke="rgba(0,0,0,0)" stroke-width="30" data-z="${z}" role="button" aria-label="${z}공구 ${ZN[z]} 통제 ${n}곳 보기"><title>${z}공구 ${ZN[z]} · 통제 ${n}곳</title></path>`;
+  h+=`<text x="${f(q[0])}" y="${f(q[1]+4)}" text-anchor="middle" font-size="11" fill="var(--mut)">${z}</text>`;
+  h+=`<text x="${f(o[0])}" y="${f(o[1]+4)}" text-anchor="${an}" font-size="12">${ZN[z]}${n?` <tspan font-weight="700">${n}</tspan>`:''}</text>`;
+ }
+ const s0=P(t0),k=[s0[0],s0[1]-36],e=[s0[0],s0[1]-74];let bn=0;
+ [[2,s0,k],[1,k,e]].forEach(([z,a,b])=>{const [c,w,n]=st(z);bn+=n;
+  const L=`x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}"`;
+  if(selZ==z)h+=`<line ${L} stroke="var(--ink)" stroke-width="${w+8}" opacity=".25"/>`;
+  h+=`<line ${L} stroke="${c}" stroke-width="${selZ==z?w+3:w}"/>`;
+  h+=`<line ${L} stroke="rgba(0,0,0,0)" stroke-width="30" data-z="${z}" role="button" aria-label="${z}공구 ${ZB[z]} 통제 ${n}곳 보기"><title>${z}공구 · 통제 ${n}곳</title></line>`;
+  h+=`<text x="${f(a[0]-14)}" y="${f((a[1]+b[1])/2-2)}" text-anchor="end" font-size="11" fill="var(--mut)">${z}</text>`});
+ h+=`<text x="${f(e[0])}" y="${f(e[1]-8)}" text-anchor="middle" font-size="12">지선 (송촌·읍내)${bn?` <tspan font-weight="700">${bn}</tspan>`:''}</text>`;
+ h+=`<text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="13" font-weight="700">대전 2호선</text><text x="${cx}" y="${cy+14}" text-anchor="middle" font-size="11" fill="var(--mut)">숫자 = 공구 / 굵은 숫자 = 통제 곳 수</text>`;
+ $('mapSvg').innerHTML=h;
+}
+function drawZone(){
+ const box=$('zInfo');if(selZ==null){box.hidden=true;box.innerHTML='';return}
+ const mine=new Set(segs(routes[active]).map(s=>s.id));
+ const ss=S.filter(s=>zOf(s)==selZ).sort((a,b)=>(ended(a)-ended(b))||(mine.has(b.id)-mine.has(a.id)));
+ const act=ss.filter(s=>!ended(s)).length;
+ box.innerHTML=`<div class="zh"><span>${selZ}공구 · ${ZN[selZ]||ZB[selZ]} · 통제 ${act}곳</span><button class="lnk" type="button" id="zClose">닫기</button></div>`+
+  (ss.length?`<ul>${ss.map(s=>{const fin=ended(s),m=mine.has(s.id)&&!fin;return `<li class="${fin?'fin':m?'mine':''}"><b>${s.t}${m?'<span class="tagm">내 길</span>':''}</b>${fin?`통제가 끝났어요 (${md(s.e)})`:s.p}${fin?'':`<br>${badges(s)}`}</li>`}).join('')}</ul>`:'<p style="margin:8px 0 0">지금 통제 중인 곳이 없어요.</p>');
+ box.hidden=false;
+}
+$('mapSvg').addEventListener('click',e=>{const t=e.target.closest('[data-z]');if(!t)return;const z=+t.dataset.z;selZ=selZ===z?null:z;drawMap();drawZone()});
+$('zInfo').addEventListener('click',e=>{if(e.target.id=='zClose'){selZ=null;drawMap();drawZone()}});
+let editing=false;
+function summ(r){
+ const act=S.filter(s=>r.areas.includes(s.a)&&!r.skip.includes(s.id)&&!ended(s));
+ const ev=[];act.forEach(s=>{if(s.ch&&D(s.ch.d)>cur)ev.push({d:s.ch.d,t:`${s.t.split(' (')[0]} 차로 변경`});if(s.s&&D(s.s)>cur)ev.push({d:s.s,t:`${s.t.split(' (')[0]} 통제 시작`});if(s.e){const n=D(s.e);n.setDate(n.getDate()+1);if(n>cur)ev.push({d:iso(n),t:`${s.t.split(' (')[0]} 통제 끝`})}});
+ ev.sort((a,b)=>a.d<b.d?-1:1);
+ const tod=changes(r).length;
+ return {n:act.length,next:ev[0],tod};
+}
+function sumHTML(r){
+ if(!r.areas.length)return '동네를 누르면 결과가 여기에 바로 나와요.';
+ const x=summ(r);
+ return `<b>${esc(r.nm)} · 공사 ${x.n}곳</b><br>${x.tod?`오늘 바뀐 곳 ${x.tod}곳 · `:'오늘은 어제와 같아요 · '}${x.next?`다음 변경 ${md(x.next.d)} ${esc(x.next.t)}`:'45일 안에 변경 없음'}`;
+}
+function drawEdit(){
+ $('liveSum').innerHTML=sumHTML(routes[active]);
+ $('mapSum').innerHTML=sumHTML(routes[active])+'<small>눌러서 맨 위 "오늘" 카드 보기</small>';
+ $('mapSum').hidden=!routes[active].areas.length;
+ const r=routes[active];
+ $('edit').hidden=!editing;$('viewBar').hidden=editing;
+ const names=routes.filter(x=>x.areas.length).map(x=>x.nm);
+ const r0=routes[active];
+ $('curRt').innerHTML=r0.areas.length?`<b>${esc(r0.nm)}</b>: ${r0.areas.map(k=>SN[k]).join(' → ')}`:'아직 동네를 고르지 않았어요';
+ $('topTabs').innerHTML=routes.map((r,i)=>`<button type="button" role="tab" data-i="${i}" aria-selected="${i===active}">${esc(r.nm)}</button>`).join('')+(routes.length<5?'<button type="button" class="add" data-i="new">+ 길 추가</button>':'');
+}
+function openEdit(){editing=true;drawEdit();$('edit').scrollIntoView({behavior:'smooth',block:'start'})}
+$('goEdit').onclick=openEdit;
+$('topTabs').onclick=e=>$('rTabs').onclick(e);$('editBtn').onclick=openEdit;
+const flash=el=>{el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')};
+$('doneBtn').onclick=()=>{editing=false;drawEdit();const m=document.querySelector('.map');m.scrollIntoView({behavior:'smooth',block:'start'});flash($('mapSum'))};
+$('mapSum').onclick=()=>{window.scrollTo({top:0,behavior:'smooth'});flash(document.querySelector('.today'))};
+function all(){drawTabs();drawChips();drawList();drawToday();drawMap();drawZone();drawEdit();save()}
+
+$('rTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.i;
+ if(i=='new'){routes.push({nm:`자주 가는 길 ${routes.length+1}`,areas:[],skip:[]});active=routes.length-1;editing=true;all();$('edit').scrollIntoView({behavior:'smooth',block:'start'});return}
+ active=+i;all()};
+$('rName').oninput=()=>{routes[active].nm=$('rName').value.trim()||`자주 가는 길 ${active+1}`;const t=$('rTabs').querySelector(`[data-i="${active}"]`);if(t)t.textContent=routes[active].nm;drawToday();drawEdit();save()};
+$('rDel').onclick=()=>{if(routes.length<2)return;routes.splice(active,1);active=Math.max(0,active-1);all()};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=routes[active],k=b.dataset.a,i=r.areas.indexOf(k);if(r.ex){r.ex=0;if(r.nm=='예시 길')r.nm=`자주 가는 길 ${active+1}`}i<0?r.areas.push(k):r.areas.splice(i,1);all()};
+$('list').onclick=e=>{const b=e.target.closest('[data-skip]');if(!b)return;const r=routes[active],id=b.dataset.skip,i=r.skip.indexOf(id);i<0?r.skip.push(id):r.skip.splice(i,1);all()};
+$('f').addEventListener('submit',e=>{
+ e.preventDefault();
+ if(!$('fSeg').value){$('msg').textContent='먼저 동네를 눌러 주세요.';return}
+ reps.push({id:$('fSeg').value,type:$('fType').value,lane:$('fLane').value.trim(),text:$('fText').value.trim(),d:iso(cur)});$('fLane').value='';
+ $('fText').value='';$('msg').textContent='제보가 맨 위 "오늘"과 공사 목록에 들어갔어요.';all();
+});
+$('dPrev').onclick=()=>{const n=new Date(cur);n.setDate(n.getDate()-1);const lo=new Date(today);lo.setDate(lo.getDate()-7);if(n>=lo){cur=n;drawList();drawToday();drawEdit()}};
+$('jump').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;cur=D(b.dataset.j);drawList();drawToday();drawEdit()};
+$('dToday').onclick=()=>{cur=new Date(today);drawList();drawToday();drawEdit()};
+$('dNext').onclick=()=>{const n=new Date(cur);n.setDate(n.getDate()+1);const hi=new Date(today);hi.setDate(hi.getDate()+60);if(n<=hi){cur=n;drawList();drawToday();drawEdit()}};
+
+
+const EXN='[교통통제 안내] 도시철도 2호선(트램) 건설공사로 아래와 같이 교통을 통제합니다.\n구간: 대덕구 한밭대로 1192~1200 (중리네거리 일원)\n통제방법: 왕복 11차로 중 중앙 4개 차로 통제\n통제기간: 2026. 9. 1.(화) ~ 2027. 3. 31.(수)\n※ 2026. 12. 28.(월)부터 통제 차로가 5개 차로로 늘어날 예정이오니 이용에 참고하시기 바랍니다.';
+$('aiEx').onclick=()=>{$('aiIn').value=EXN};
+let smp=null;
+(async()=>{try{smp=await claude.use('sample')}catch(e){smp=null}if(!smp){$('aiGo').disabled=true;$('aiMsg').textContent='지금 보기 화면에서는 AI 정리를 쓸 수 없어요. Claude에 로그인해서 열어 주세요.'}})();
+$('aiGo').onclick=async()=>{
+ const txt=$('aiIn').value.trim();
+ if(!txt){$('aiMsg').textContent='공지 글을 먼저 붙여 넣어 주세요.';return}
+ if(!smp){$('aiMsg').textContent='AI 정리를 아직 불러오는 중이거나 쓸 수 없어요.';return}
+ $('aiGo').disabled=true;$('aiMsg').textContent='AI가 정리하는 중…';$('aiOut').innerHTML='';
+ const keys=ORDER.map(k=>`${k}=${A[k].n}`).join(', ');
+ const prompt=`아래는 대전 트램 공사 교통통제 공지다. 시민용 앱 카드로 정리해 JSON 하나만 출력하라.
+규칙: 공지에 없는 내용은 지어내지 말고 null이나 ""로 두고 missing에 무엇이 빠졌는지 적는다. 쉬운 말, 존댓말(~요).
+JSON 형식: {"t":"시민이 아는 장소 이름(짧게)","area":"아래 동네 키 중 하나 또는 null","p":"무엇이 막혔는지 한두 문장","s":"YYYY-MM-DD 또는 빈 문자열","e":"YYYY-MM-DD 또는 빈 문자열","ch":{"d":"YYYY-MM-DD","txt":"날짜가 정해진 변경을 한 문장"} 또는 null,"lanes":{"t":전체 차로 수,"c":막힌 차로 수} 또는 null,"missing":["빠진 정보"]}
+동네 키: ${keys}
+공지 시작
+${txt}
+공지 끝`;
+ try{
+  const r=await smp.json(prompt,{modelTier:'default'});
+  const a=r&&typeof r=='object'?r:{};
+  const L=a.lanes&&+a.lanes.t>0&&+a.lanes.t<=16?{t:+a.lanes.t,c:Math.min(+a.lanes.c||0,+a.lanes.t)}:null;
+  const lane=L?`<p class="cnt"><b>막힌 차로 ${L.c}개</b> / 전체 ${L.t}개</p><p class="pos">막힌 차로의 위치는 공지에 없어요.</p>`:'<p>막힌 차로 수는 공지에 없어요.</p>';
+  const ch=a.ch&&a.ch.d?`<span class="bdg r">${esc(a.ch.d)} ${esc(a.ch.txt||'변경')}</span>`:'';
+  const miss=Array.isArray(a.missing)&&a.missing.length?`<p><span class="bdg a">확인 필요</span>${esc(a.missing.join(', '))}</p>`:'';
+  $('aiOut').innerHTML=`<details class="it" open><summary><span class="t">${esc(a.t||'장소 이름 없음')}</span><span class="s">${esc(a.p||'')}</span>${ch}</summary><div class="body">${lane}<p>기간 ${esc(a.s||'시작일 없음')} ~ ${esc(a.e||'종료일 없음')}</p><p class="src">동네: ${esc(A[a.area]?A[a.area].n:'못 정함')} · AI 초안 · 원본과 대조 후 반영</p>${miss}</div></details>`;
+  $('aiMsg').textContent='초안이 만들어졌어요. 원본 공지와 날짜·차로 수가 맞는지 확인해 주세요.';
+ }catch(e){
+  $('aiMsg').textContent=e&&e.code=='rate_limited'?'잠시 뒤에 다시 눌러 주세요.':e&&e.code=='not_granted'?'AI 사용이 허락되지 않았어요.':'AI 정리에 실패했어요. 다시 눌러 주세요.';
+ }finally{$('aiGo').disabled=!smp}
+};
+const KEY='tram-yebo-v5',OLD='tram-none';
+function save(){try{localStorage.setItem(KEY,JSON.stringify({routes,active,reps}))}catch(e){}}
+try{
+ const o=JSON.parse(localStorage.getItem(KEY)||'null');
+ const clean=r=>({nm:(r.nm=='예시 길'?'자주 가는 길 1':String(r.nm||'자주 가는 길')).slice(0,12),areas:(r.areas||[]).filter(k=>A[k]),skip:(r.skip||[]).filter(id=>S.some(s=>s.id==id)),ex:r.ex?1:0});
+ if(o&&Array.isArray(o.routes)&&o.routes.length){routes=o.routes.slice(0,5).map(clean);active=Math.min(o.active|0,routes.length-1);(o.reps||[]).forEach(x=>reps.push(x))}
+ else{const p=JSON.parse(localStorage.getItem(OLD)||'null');
+  if(p&&Array.isArray(p.routes)&&p.routes.length){
+   routes=p.routes.slice(0,3).map((r,i)=>{const rt=r.route||{};const nm=(!r.nm||r.nm=='출근길'||/^길 \d$/.test(r.nm))?`자주 가는 길 ${i+1}`:r.nm;return clean({nm,areas:[...new Set([rt.from,rt.via,rt.to].filter(Boolean))]})});
+   (p.reps||[]).forEach(x=>reps.push(x))}}
+}catch(e){}
+all();
+}
+</script>
+</body>
+</html>
